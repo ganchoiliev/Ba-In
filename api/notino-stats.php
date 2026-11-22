@@ -122,7 +122,8 @@ function source_label($k)
 {
     $names = array(
         'google-ads' => 'Google Ads (paid)',
-        'google' => 'Google, unpaid (search, Maps, Business Profile)',
+        'google' => 'Google, unpaid (search, Maps, untagged Business Profile links)',
+        'utm:gbp' => 'Google Business Profile (website and services links)',
         'facebook' => 'Facebook',
         'instagram' => 'Instagram',
         'chatgpt' => 'ChatGPT',
