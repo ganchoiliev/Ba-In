@@ -70,6 +70,7 @@ if (!is_file($file)) {
 $days = array();
 $months = array();
 $from = array();
+$source = array();
 $device = array();
 $bots = 0;
 $total = 0;
@@ -101,6 +102,9 @@ if ($fh) {
         if ($row[0] >= $cut30) {
             $last30++;
             $from[$row[2]] = (isset($from[$row[2]]) ? $from[$row[2]] : 0) + 1;
+            // the sixth column arrived on 2026-11-22; older lines have five
+            $s = isset($row[5]) && $row[5] !== '' ? $row[5] : 'old';
+            $source[$s] = (isset($source[$s]) ? $source[$s] : 0) + 1;
             $device[$row[3]] = (isset($device[$row[3]]) ? $device[$row[3]] : 0) + 1;
         }
         if ($row[0] >= $cut7) {
@@ -111,7 +115,38 @@ if ($fh) {
 }
 
 arsort($from);
+arsort($source);
 arsort($device);
+
+function source_label($k)
+{
+    $names = array(
+        'google-ads' => 'Google Ads (paid)',
+        'google' => 'Google, unpaid (search, Maps, Business Profile)',
+        'facebook' => 'Facebook',
+        'instagram' => 'Instagram',
+        'chatgpt' => 'ChatGPT',
+        'bing' => 'Bing',
+        'notino' => 'Notino',
+        'direct' => 'Direct (typed address, bookmark, or an app that hides where it came from)',
+        'site' => 'Unknown (the source was lost between two pages of the site)',
+        'none' => 'Link straight to ba-in.com/notino (profile link, message, QR code), or JavaScript off',
+        'old' => 'Not recorded (clicks before 22 Nov 2026)',
+    );
+    if (isset($names[$k])) {
+        return $names[$k];
+    }
+    if (strpos($k, 'paid:') === 0) {
+        return 'Paid, tagged link: ' . substr($k, 5);
+    }
+    if (strpos($k, 'utm:') === 0) {
+        return 'Tagged link: ' . substr($k, 4);
+    }
+    if (strpos($k, 'ref:') === 0) {
+        return 'Other site: ' . substr($k, 4);
+    }
+    return $k;
+}
 krsort($months);
 
 $out = '<h1>Notino clicks</h1><p>Every click on a booking button, counted on the server with no cookies. Counting since ' . h($first ? $first : $today) . '. Clicks, not people: one person clicking twice counts twice.</p>';
@@ -123,9 +158,15 @@ foreach ($months as $m => $n) {
 }
 $out .= '</table>';
 
-$out .= '<h2>Where the click came from, last 30 days</h2><table><tr><th>Page or source</th><th class="n">Clicks</th></tr>';
+$out .= '<h2>What brought the visitor, last 30 days</h2><table><tr><th>Source</th><th class="n">Clicks</th></tr>';
+foreach (array_slice($source, 0, 25, true) as $k => $n) {
+    $out .= '<tr><td>' . h(source_label($k)) . '</td><td class="n">' . $n . '</td></tr>';
+}
+$out .= '</table>';
+
+$out .= '<h2>Page the button was on, last 30 days</h2><table><tr><th>Page</th><th class="n">Clicks</th></tr>';
 foreach (array_slice($from, 0, 25, true) as $k => $n) {
-    $label = $k === 'direct' ? 'No referrer (typed, app, QR code, ad)' : ($k === '/' ? 'Homepage' : $k);
+    $label = $k === 'direct' ? 'No page (the link was opened from outside the site)' : ($k === '/' ? 'Homepage' : $k);
     $out .= '<tr><td>' . h($label) . '</td><td class="n">' . $n . '</td></tr>';
 }
 $out .= '</table>';

@@ -10,9 +10,12 @@
  * real number can be taken.
  *
  * WHAT IS STORED. One line per click: date, hour, the page the click came
- * from, device class, and whether it looked like a person. No IP address, no
- * user agent, no cookie, no identifier of any kind. It counts clicks, not
- * people, and cannot be tied to anyone.
+ * from, device class, whether it looked like a person, and (since 2026-11-22)
+ * what brought the visitor to the site: google-ads, google, facebook, direct
+ * and so on. That last label is worked out in the browser by
+ * assets/js/atelier.js and arrives as ?src=. No IP address, no user agent, no
+ * cookie, no identifier of any kind. It counts clicks, not people, and cannot
+ * be tied to anyone.
  *
  * WHERE. In ba-in-data/ beside the web root, next to ba-in-config.php. It must
  * not live inside the web root: the deploy runs rsync --delete, which removes
@@ -100,12 +103,22 @@ function notino_count()
         }
     }
 
+    // What brought the visitor to the site. 'none' means the link was opened
+    // without the site's script having touched it: a link straight to
+    // ba-in.com/notino from somewhere else (a profile, a message, a QR code),
+    // or a browser with JavaScript off.
+    $src = isset($_GET['src']) && is_string($_GET['src']) ? strtolower($_GET['src']) : '';
+    $src = ltrim(substr(preg_replace('/[^a-z0-9._:-]/', '', $src), 0, 40), '-.:');
+    if ($src === '') {
+        $src = 'none';
+    }
+
     $dir = notino_data_dir();
     if (!is_dir($dir)) {
         @mkdir($dir, 0700, true);
     }
     $tz = new DateTimeZone('Europe/Sofia');
     $now = new DateTime('now', $tz);
-    $line = $now->format('Y-m-d') . ',' . $now->format('H') . ',' . $from . ',' . $device . ',' . ($bot ? 'bot' : 'human') . "\n";
+    $line = $now->format('Y-m-d') . ',' . $now->format('H') . ',' . $from . ',' . $device . ',' . ($bot ? 'bot' : 'human') . ',' . $src . "\n";
     @file_put_contents($dir . '/notino-clicks.csv', $line, FILE_APPEND | LOCK_EX);
 }

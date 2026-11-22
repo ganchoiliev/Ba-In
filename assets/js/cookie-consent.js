@@ -286,8 +286,13 @@
    success panels, partners strip) is covered without per-page wiring.
    The link opens in a new tab (target=_blank), so no need to delay navigation. */
 document.addEventListener('click', function (e) {
-    var a = e.target && e.target.closest ? e.target.closest('a[href="/notino"], a[href*="ba-in.com/notino"]') : null;
+    var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+    // By resolved path, not by the href text: atelier.js adds ?src= to these
+    // links, and a text match on "ba-in.com/notino" would also take an absolute
+    // link to the /notino-zapazi-chas.html article for a booking.
     if (!a) return;
+    if (!/(^|\.)ba-in\.com$/i.test(a.hostname) && a.hostname !== window.location.hostname) return;
+    if (a.pathname.replace(/\/+$/, '') !== '/notino') return;
     if (typeof window.gtag === 'function') {
         window.gtag('event', 'notino_click', {
             event_category: 'booking',

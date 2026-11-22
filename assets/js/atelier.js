@@ -97,6 +97,75 @@
         doc.querySelectorAll('.at-service-menu__group').forEach(function (d) { d.open = true; });
     }
 
+    /* ---- booking source ----
+       What brought this visitor to the site, handed to /notino as ?src= so the
+       server-side click count (api/notino.php) can tell Google Ads from Google
+       search, Facebook, ChatGPT and the rest. A label, never an identifier.
+       Nothing is stored in the browser: no cookie, no localStorage. The label
+       lives in this page's memory and rides to the next page of the site in
+       the link's #fragment, which is never sent to the server and is taken out
+       of the address bar on arrival. Any failure here leaves the links exactly
+       as they are in the HTML: the booking button must always open. */
+    try {
+        var bare = function (h) { return String(h || '').toLowerCase().replace(/^www\./, ''); };
+        var here = bare(location.hostname);
+        var label = function (v) { return String(v || '').toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 30); };
+        var source = (function () {
+            var q = location.search, m, u;
+            var carried = /^#via=([a-z0-9._:-]{1,40})$/.exec(location.hash);
+            if (carried) {
+                try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) { /* cosmetic only */ }
+                return carried[1];
+            }
+            if (/[?&](gclid|gbraid|wbraid)=/i.test(q)) return 'google-ads';
+            m = /[?&]utm_source=([^&#]+)/i.exec(q);
+            if (m) {
+                try { u = label(decodeURIComponent(m[1])); } catch (e) { u = label(m[1]); }
+                if (u) return (/[?&]utm_medium=(cpc|ppc|paid)/i.test(q) ? 'paid:' : 'utm:') + u;
+            }
+            if (/[?&]fbclid=/i.test(q)) return 'facebook';
+            m = /^[a-z][a-z0-9+.-]*:\/\/([^\/?#:]+)/i.exec(doc.referrer || '');
+            var r = bare(m ? m[1] : '');
+            if (!r) return 'direct';
+            if (r === here) return 'site';
+            if (/(^|\.)google\.[a-z.]{2,6}$/.test(r) || r.indexOf('com.google.') === 0) return 'google';
+            if (/(^|\.)(facebook\.com|fb\.com|fb\.me|messenger\.com)$/.test(r)) return 'facebook';
+            if (/(^|\.)instagram\.com$/.test(r)) return 'instagram';
+            if (/(^|\.)(chatgpt\.com|openai\.com)$/.test(r)) return 'chatgpt';
+            if (/(^|\.)bing\.com$/.test(r)) return 'bing';
+            if (/(^|\.)notino\.[a-z.]{2,6}$/.test(r)) return 'notino';
+            return 'ref:' + label(r);
+        })();
+
+        var tag = function (a) {
+            if (!a || !a.getAttribute || !a.getAttribute('href')) return;
+            if (!/^https?:$/.test(a.protocol) || bare(a.hostname) !== here) return;
+            var path = a.pathname.replace(/\/+$/, '');
+            if (path === '/notino') {
+                if (!/[?&]src=/.test(a.search)) a.search = (a.search ? a.search + '&' : '?') + 'src=' + encodeURIComponent(source);
+                return;
+            }
+            // carry the label to the next page; 'site' means it was already lost
+            if (source === 'site' || a.hash || a.hasAttribute('download')) return;
+            if (path === location.pathname.replace(/\/+$/, '')) return;
+            if (path.indexOf('/api/') === 0 || /\.(?!html?$)[a-z0-9]{2,5}$/i.test(path)) return;
+            a.hash = 'via=' + source;
+        };
+
+        // booking links get it now, so long-press and middle-click carry it too
+        doc.querySelectorAll('a[href]').forEach(function (a) {
+            try {
+                if (/^https?:$/.test(a.protocol) && bare(a.hostname) === here && a.pathname.replace(/\/+$/, '') === '/notino') tag(a);
+            } catch (e) { /* leave the link alone */ }
+        });
+        // everything else, and links added later (the chat assistant), at the moment of use
+        ['pointerdown', 'keydown', 'click', 'auxclick'].forEach(function (type) {
+            doc.addEventListener(type, function (e) {
+                try { tag(e.target && e.target.closest ? e.target.closest('a[href]') : null); } catch (err) { /* leave the link alone */ }
+            }, true);
+        });
+    } catch (e) { /* the links work without any of this */ }
+
     /* ---- footer year ---- */
     doc.querySelectorAll('.at-year').forEach(function (el) { el.textContent = new Date().getFullYear(); });
 })();
