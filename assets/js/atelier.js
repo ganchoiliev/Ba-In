@@ -97,19 +97,56 @@
         doc.querySelectorAll('.at-service-menu__group').forEach(function (d) { d.open = true; });
     }
 
-    /* ---- booking source ----
+    /* ---- booking source and contact taps ----
        What brought this visitor to the site, handed to /notino as ?src= so the
        server-side click count (api/notino.php) can tell Google Ads from Google
        search, Facebook, ChatGPT and the rest. A label, never an identifier.
-       Nothing is stored in the browser: no cookie, no localStorage. The label
-       lives in this page's memory and rides to the next page of the site in
-       the link's #fragment, which is never sent to the server and is taken out
-       of the address bar on arrival. Any failure here leaves the links exactly
-       as they are in the HTML: the booking button must always open. */
+       Nothing is stored in a visitor's browser: no cookie, no localStorage. The
+       label lives in this page's memory and rides to the next page of the site
+       in the link's #fragment, which is never sent to the server and is taken
+       out of the address bar on arrival. Any failure here leaves the links
+       exactly as they are in the HTML: the booking button must always open.
+
+       Since 2026-11-27 the booking link also carries:
+         b   which button it was (header, menu, bar, hero, footer, a section)
+         v   that this version of the script prepared the link
+         t   that a finger, mouse or key really touched it. A crawler that reads
+             the page and follows its links never sets this, so the count can
+             tell a person from a program wearing a browser's name.
+         r   that it was not the first booking click from this page view
+         o   that the device belongs to the salon (see "own device" below)
+       and taps on phone, WhatsApp, Viber, map and review links are reported to
+       api/tap.php the same way: a label for what was tapped, nothing about who. */
     try {
         var bare = function (h) { return String(h || '').toLowerCase().replace(/^www\./, ''); };
         var here = bare(location.hostname);
         var label = function (v) { return String(v || '').toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 30); };
+
+        /* Own device. The salon's own phones and laptops should not count as
+           clients. Opening ba-in.com/#own-device once marks this browser, and
+           #own-device-off unmarks it; the stats page has a switch for the same
+           thing. This is the only thing the site ever keeps in a browser, and
+           only in the browsers of the people who run the salon. */
+        var own = false;
+        var readOwn = function () {
+            try {
+                var sw = /^#own-device(-off)?$/.exec(location.hash);
+                if (sw) {
+                    if (sw[1]) localStorage.removeItem('ba_own'); else localStorage.setItem('ba_own', '1');
+                    try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) { /* cosmetic only */ }
+                    var note = doc.createElement('div');
+                    note.setAttribute('role', 'status');
+                    note.textContent = sw[1] ? 'Това устройство отново се брои в статистиката.' : 'Това устройство вече не се брои в статистиката.';
+                    note.style.cssText = 'position:fixed;left:16px;right:16px;bottom:96px;z-index:99999;margin:auto;max-width:420px;padding:14px 18px;border-radius:6px;background:#101111;color:#F2EDE6;font:15px/1.4 system-ui,sans-serif;text-align:center;box-shadow:0 6px 24px rgba(0,0,0,.25)';
+                    body.appendChild(note);
+                    setTimeout(function () { if (note.parentNode) note.parentNode.removeChild(note); }, 6000);
+                }
+                own = localStorage.getItem('ba_own') === '1';
+            } catch (e) { /* storage blocked: the device is simply counted */ }
+        };
+        readOwn();
+        window.addEventListener('hashchange', readOwn);
+
         var source = (function () {
             var q = location.search, m, u;
             var carried = /^#via=([a-z0-9._:-]{1,40})$/.exec(location.hash);
@@ -137,12 +174,55 @@
             return 'ref:' + label(r);
         })();
 
-        var tag = function (a) {
+        // Where on the page the link sits. Read from the page's own structure, so
+        // a new page or section is named without anyone remembering to label it.
+        var spot = function (a) {
+            try {
+                if (a.closest('.at-bar')) return 'bar';
+                if (a.closest('[class*="at-drawer"]')) return 'menu';
+                if (a.closest('.at-header')) return 'header';
+                if (a.closest('#ai-chat-window')) return 'chat';
+                if (a.closest('footer')) return 'footer';
+                if (a.closest('[class*="at-front"], [class*="at-hero"], .at-service-cover, .at-lam-cover')) return 'hero';
+                if (a.closest('.blog-details-page, .blog-page')) return 'article';
+                var s = a.closest('section[id], form[id]') || a.closest('section');
+                if (s) {
+                    if (s.id) return label(s.id) || 'section';
+                    var c = / at-(?!section |on-ink |field-)([a-z0-9-]+)/.exec(' ' + s.className + ' ');
+                    if (c) return label(c[1].split('__')[0]);
+                    return 'section';
+                }
+            } catch (e) { /* fall through */ }
+            return 'page';
+        };
+
+        var setq = function (a, k, v) {
+            var re = new RegExp('([?&])' + k + '=[^&]*');
+            var s = a.search;
+            a.search = re.test(s) ? s.replace(re, '$1' + k + '=' + v) : (s ? s + '&' : '?') + k + '=' + v;
+        };
+        var isBooking = function (a) {
+            return !!a && /^https?:$/.test(a.protocol) && bare(a.hostname) === here && a.pathname.replace(/\/+$/, '') === '/notino';
+        };
+
+        var booked = 0; // booking clicks from this page view
+
+        // used = a person's finger, mouse or key is on the link right now
+        var tag = function (a, used) {
             if (!a || !a.getAttribute || !a.getAttribute('href')) return;
             if (!/^https?:$/.test(a.protocol) || bare(a.hostname) !== here) return;
             var path = a.pathname.replace(/\/+$/, '');
             if (path === '/notino') {
-                if (!/[?&]src=/.test(a.search)) a.search = (a.search ? a.search + '&' : '?') + 'src=' + encodeURIComponent(source);
+                if (!/[?&]src=/.test(a.search)) setq(a, 'src', encodeURIComponent(source));
+                if (!/[?&]b=/.test(a.search)) setq(a, 'b', spot(a));
+                if (!/[?&]v=/.test(a.search)) setq(a, 'v', '2');
+                if (own !== /[?&]o=1/.test(a.search)) {
+                    if (own) setq(a, 'o', '1'); else a.search = a.search.replace(/([?&])o=1(&|$)/, '$1').replace(/[?&]$/, '');
+                }
+                if (used) {
+                    setq(a, 't', '1');
+                    if (booked > 0) setq(a, 'r', '1');
+                }
                 return;
             }
             // carry the label to the next page; 'site' means it was already lost
@@ -154,15 +234,54 @@
 
         // booking links get it now, so long-press and middle-click carry it too
         doc.querySelectorAll('a[href]').forEach(function (a) {
-            try {
-                if (/^https?:$/.test(a.protocol) && bare(a.hostname) === here && a.pathname.replace(/\/+$/, '') === '/notino') tag(a);
-            } catch (e) { /* leave the link alone */ }
+            try { if (isBooking(a)) tag(a, false); } catch (e) { /* leave the link alone */ }
         });
+
+        // What a contact link is, or '' for every other link.
+        var contact = function (a) {
+            var h = String(a.getAttribute('href') || '');
+            if (/^tel:/i.test(h)) return 'call';
+            if (/^viber:/i.test(h)) return 'viber';
+            if (/^whatsapp:/i.test(h)) return 'whatsapp';
+            if (!/^https?:$/.test(a.protocol)) return '';
+            var host = bare(a.hostname);
+            if (host === 'wa.me' || /(^|\.)whatsapp\.com$/.test(host)) return 'whatsapp';
+            if (/(^|\.)notino\.[a-z.]{2,6}$/.test(host)) return 'notino-reviews';
+            if (host === 'maps.app.goo.gl' || host === 'goo.gl' || host === 'g.page') return 'maps';
+            if (/(^|\.)google\.[a-z.]{2,6}$/.test(host) && a.pathname.indexOf('/maps') === 0) return 'google-profile';
+            if (/(^|\.)(facebook\.com|fb\.com|messenger\.com|m\.me)$/.test(host)) return 'facebook';
+            if (/(^|\.)instagram\.com$/.test(host)) return 'instagram';
+            return '';
+        };
+        var tapped = {};
+        var report = function (what, a) {
+            var data = 'w=' + what + '&src=' + encodeURIComponent(source) + '&b=' + spot(a)
+                + (tapped[what] ? '&r=1' : '') + (own ? '&o=1' : '');
+            tapped[what] = true;
+            var sent = false;
+            try {
+                if (navigator.sendBeacon) {
+                    sent = navigator.sendBeacon('/api/tap.php', new Blob([data], { type: 'application/x-www-form-urlencoded' }));
+                }
+            } catch (e) { sent = false; }
+            if (!sent) { try { new Image().src = '/api/tap.php?' + data; } catch (e) { /* not counted */ } }
+        };
+
         // everything else, and links added later (the chat assistant), at the moment of use
-        ['pointerdown', 'keydown', 'click', 'auxclick'].forEach(function (type) {
+        ['pointerdown', 'touchstart', 'keydown', 'contextmenu', 'click', 'auxclick'].forEach(function (type) {
             doc.addEventListener(type, function (e) {
-                try { tag(e.target && e.target.closest ? e.target.closest('a[href]') : null); } catch (err) { /* leave the link alone */ }
-            }, true);
+                try {
+                    var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+                    if (!a) return;
+                    if (type === 'keydown' && e.key !== 'Enter') { tag(a, false); return; }
+                    tag(a, true);
+                    if (type !== 'click' && type !== 'auxclick') return;
+                    if (type === 'auxclick' && e.button !== 1) return;
+                    if (isBooking(a)) { booked++; return; }
+                    var what = contact(a);
+                    if (what) report(what, a);
+                } catch (err) { /* leave the link alone */ }
+            }, { capture: true, passive: true });
         });
     } catch (e) { /* the links work without any of this */ }
 

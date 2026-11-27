@@ -13,9 +13,18 @@
  * from, device class, whether it looked like a person, and (since 2026-11-22)
  * what brought the visitor to the site: google-ads, google, facebook, direct
  * and so on. That last label is worked out in the browser by
- * assets/js/atelier.js and arrives as ?src=. No IP address, no user agent, no
+ * assets/js/atelier.js and arrives as ?src=. Since 2026-11-27 four more
+ * columns follow it: which button was clicked (?b=), whether a finger, mouse
+ * or key really touched the link (1, 0, or empty when the page's script did
+ * not prepare the link at all), whether it was a repeat click from the same
+ * page view, and the two-letter language the browser asks for (bg, en ...).
+ * A click from one of the salon's own devices is marked "own" in place of
+ * "human" and left out of the totals. No IP address, no user agent, no
  * cookie, no identifier of any kind. It counts clicks, not people, and cannot
  * be tied to anyone.
+ *
+ * Older lines are shorter (five columns before 22 Nov 2026, six before
+ * 27 Nov 2026). api/notino-stats.php reads all three shapes.
  *
  * WHERE. In ba-in-data/ beside the web root, next to ba-in-config.php. It must
  * not live inside the web root: the deploy runs rsync --delete, which removes
@@ -113,12 +122,42 @@ function notino_count()
         $src = 'none';
     }
 
+    // Which button. Named by the page's script from where the link sits.
+    $button = isset($_GET['b']) && is_string($_GET['b']) ? strtolower($_GET['b']) : '';
+    $button = ltrim(substr(preg_replace('/[^a-z0-9._-]/', '', $button), 0, 30), '-.');
+
+    // Did a person touch the link? '1' yes; '0' the script prepared the link
+    // but nothing touched it (a program reading the finished page); '' the
+    // script never ran on this link (a link from outside, or an older script).
+    $touch = '';
+    if (isset($_GET['v']) && $_GET['v'] === '2') {
+        $touch = (isset($_GET['t']) && $_GET['t'] === '1') ? '1' : '0';
+    }
+    $repeat = (isset($_GET['r']) && $_GET['r'] === '1') ? '1' : '0';
+
+    // The salon's own devices mark themselves; they are logged and left out.
+    $kind = $bot ? 'bot' : ((isset($_GET['o']) && $_GET['o'] === '1') ? 'own' : 'human');
+
+    // The first language the browser asks for, two letters. Tells a local
+    // visitor from a foreign one without knowing anything else about them.
+    $lang = '-';
+    $al = isset($_SERVER['HTTP_ACCEPT_LANGUAGE']) ? (string) $_SERVER['HTTP_ACCEPT_LANGUAGE'] : '';
+    if (preg_match('/^\s*([a-zA-Z]{2})(?![a-zA-Z])/', $al, $m)) {
+        $lang = strtolower($m[1]);
+    }
+
     $dir = notino_data_dir();
     if (!is_dir($dir)) {
         @mkdir($dir, 0700, true);
     }
+    $file = $dir . '/notino-clicks.csv';
+    // A log this size is not a salon's booking clicks; stop feeding it.
+    if (is_file($file) && @filesize($file) > 8388608) {
+        return;
+    }
     $tz = new DateTimeZone('Europe/Sofia');
     $now = new DateTime('now', $tz);
-    $line = $now->format('Y-m-d') . ',' . $now->format('H') . ',' . $from . ',' . $device . ',' . ($bot ? 'bot' : 'human') . ',' . $src . "\n";
-    @file_put_contents($dir . '/notino-clicks.csv', $line, FILE_APPEND | LOCK_EX);
+    $line = $now->format('Y-m-d') . ',' . $now->format('H') . ',' . $from . ',' . $device . ',' . $kind . ',' . $src
+        . ',' . $button . ',' . $touch . ',' . $repeat . ',' . $lang . "\n";
+    @file_put_contents($file, $line, FILE_APPEND | LOCK_EX);
 }
