@@ -1,5 +1,6 @@
 /* atelier.js — behaviour for the .at-* design system. Vanilla, no dependencies.
-   Navigation, booking links and native page controls also work with JavaScript off. */
+   Navigation, booking links and native page controls also work with JavaScript off.
+   2026-12-04: re-stamped. The CDN had kept the 22 Nov file under the 27 Nov stamp. */
 (function () {
     'use strict';
 
