@@ -26,7 +26,27 @@ jobs:
         python3 scripts/cache-bust.py
         git --no-pager diff --stat -- '*.html' | tail -1
 
-    - name: Deploy via rsync over SSH
+    # Order matters. Pages name their assets by content hash and assets are
+    # cached for a year, immutable. A single rsync pass uploads in path order,
+    # so root pages (404.html, about.html, appointment.html ...) land before
+    # assets/. On 2026-11-27 a request in that gap received new HTML naming
+    # atelier.js?v=162e6812 while the previous atelier.js was still on disk,
+    # and the CDN served those old bytes under the new URL for a week.
+    # Pass 1 puts every file except the pages in place and deletes nothing, so
+    # the pages still live keep working. Pass 2 is the full sync: it adds the
+    # pages and removes what the repository dropped.
+    - name: Deploy assets first (no pages, no deletes)
+      uses: burnett01/rsync-deployments@6.0.0
+      with:
+        switches: -avzr --exclude='.git*' --exclude='*.html'
+        path: ./
+        remote_path: ${{ secrets.SSH_REMOTE_PATH }}
+        remote_host: ${{ secrets.SSH_HOST }}
+        remote_port: ${{ secrets.SSH_PORT }}
+        remote_user: ${{ secrets.SSH_USERNAME }}
+        remote_key: ${{ secrets.SSH_PRIVATE_KEY }}
+
+    - name: Deploy pages, remove what the repository dropped
       uses: burnett01/rsync-deployments@6.0.0
       with:
         switches: -avzr --delete --exclude='.git*'
@@ -42,3 +62,12 @@ jobs:
       if: success()
       run: node scripts/indexnow-ping.mjs
       continue-on-error: true
+
+    # Last, so it changes nothing above it. Fetches every stamped CSS and JS
+    # URL the pages now name and compares the bytes served with the stamp.
+    # A mismatch means a cache is holding the wrong file under a new URL: the
+    # run goes red instead of a visitor finding out. A file that cannot be
+    # fetched at all is a warning, not a failure.
+    - name: Check the stamped files as served
+      if: success()
+      run: python3 scripts/verify-deploy.py
