@@ -10,8 +10,29 @@ const vidDir = path.join(root, 'assets/images/videos');
 const partial = path.join(root, 'scripts/partials/gallery-main.html');
 
 // ── Image categorization ──
+// Left out of the gallery on 16 Dec 2026 (the files stay): collages with the face
+// or brow turned on its side, blurred or tilted shots, and repeats of the same
+// course day, selfie or client. The gallery leads with clear before/after work.
+const HIDDEN = new Set([
+    // sideways or tilted collages
+    'cleaning_eyebrows.jpg', 'cleaning_eyebrows_first_time.jpg', 'eyebrows_cleaning_firstime.jpg',
+    'first_time_eyebrows.jpg', 'eyelashesh6.jpg', 'eyelashesh9.jpg', 'eyelashesh16.jpg',
+    'lamination_eyebrows.jpg', 'laminirane.jpg', 'lashesh2.jpg', 'lashesh3.jpg', 'lashesh_3d.jpg',
+    'cateye_eyelashesh.jpg', 'microblading.jpg', 'microblading4.jpg', 'microneedling19.jpg',
+    'retush.jpg', 'lamination1.jpg',
+    // repeats: course days, certificates, portraits, selfies, the same client twice
+    'from_coruse11.jpg', 'from_course1.jpg', 'from_course10.jpg', 'from_course11.jpg',
+    'from_course2.jpg', 'from_course4.jpg', 'from_course5.jpg', 'from_course6.jpg',
+    'from_course8.jpg', 'from_course9.jpg', 'group_people_certificate.jpg',
+    'certificate.jpg', 'certificate2.jpg', 'cource_certificate.jpg', 'mila_savova_my_teacher.jpg',
+    'iliyana4.jpg', 'iliyana6.jpg', 'iliyana7.jpg', 'iliyana8.jpg', 'iliyana10.jpg', 'iliyana12.jpg',
+    'iliyana_with_friends.jpg', 'client.jpg', 'clients2.jpg',
+    'microneedling7.jpg', 'microneedling8.jpg',
+]);
+
 function categorizeImage(filename) {
     const f = filename.toLowerCase();
+    if (HIDDEN.has(f)) return null;
     // Two non-published microblading originals also exist in the asset folder.
     if (f === 'microblading3.jpg' || f === 'microblading4.jpg') return null;
     if (f.includes('studio_newyear') || f.includes('vaucher')) return null;
@@ -111,9 +132,12 @@ const videoMeta = {
 const descriptions = require('./assets/data/gallery-descriptions.json');
 const english = require('./assets/data/gallery-descriptions-en.json');
 const categories = Object.keys(catLabels).filter(category => category !== 'videos');
+// The first screen of the gallery: one clear result per service, then the studio.
 const featured = [
-    'laminirane-migli-predi-sled-2026-09.jpg', 'iliyana_working.jpg', 'eyelashesh15.jpg',
-    'studio-interior-07.jpg', 'microblading2.jpg', 'eyebrows_cleaning1.jpg',
+    'laminirane-migli-predi-sled-2026-09.jpg', 'lamination3.jpg', 'microblading2.jpg',
+    'eyelashesh10.jpg', 'lamination6.jpg', 'iliyana_working.jpg', 'eyelashesh15.jpg',
+    'microneedling17.jpg', 'beloflastika7.jpg', 'studio-interior-03.jpg', 'eyebrows_cleaning1.jpg',
+    'studio-interior-07.jpg',
 ];
 
 function escapeHtml(value) {
@@ -202,8 +226,15 @@ const cards = items.map((item, index) => {
     const treatments = treatmentOverrides[item.file];
     const override = treatments === undefined ? '' : ` data-treatments="${treatments}"`;
     const translation = english[item.file];
-    const caption = escapeHtml(item.caption);
-    const englishText = translation ? `<span lang="en">${escapeHtml(translation)}</span>` : '';
+    // The grid shows a caption's title (the part before the dash); the full
+    // sentence shows in the viewer, which copies these spans.
+    const split = text => {
+        const at = String(text).indexOf(' — ');
+        if (at < 0) return escapeHtml(text);
+        return `<span class="at-photo__title">${escapeHtml(text.slice(0, at))}</span><span class="at-photo__more"> — ${escapeHtml(text.slice(at + 3))}</span>`;
+    };
+    const caption = split(item.caption);
+    const englishText = translation ? `<span lang="en">${split(translation)}</span>` : '';
     const languages = translation ? ' at-photo__caption--translated' : '';
     const id = item.video ? ` id="gallery-vid-${item.index}"` : '';
     const play = item.video ? '<span class="at-photo__play" aria-hidden="true">▶</span><span class="at-sr" data-i18n="atelier.gallery_video">Видео</span>' : '';

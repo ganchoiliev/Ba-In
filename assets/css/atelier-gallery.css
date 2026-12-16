@@ -76,3 +76,9 @@ html:has(.at-viewer[open]) { overflow: hidden; }
     .at-viewer__foot { align-items: start; flex-direction: column; gap: 6px; }
     .at-viewer__nav { align-self: stretch; justify-content: space-between; }
 }
+
+/* Grid captions show the title only; the viewer shows the whole sentence. */
+.at-photo .at-photo__more { display: none; }
+/* Photos show whole, not cropped: most are before/after pairs, and a crop cut
+   one half away. The sand tile frames the wider ones. */
+.at-photo[data-kind="photo"] .at-photo__image img { object-fit: contain; }

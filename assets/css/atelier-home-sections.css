@@ -212,3 +212,23 @@ details[open] > summary .at-disclosure-sign::after { display: none; }
     .at-work__contacts { grid-template-columns: repeat(5, minmax(0, 1fr)); }
     .at-service-menu__layout { grid-template-columns: minmax(0, .92fr) minmax(0, 1.25fr); }
 }
+
+/* Phones: the prices come first. On a 375x667 screen the intro, the second
+   booking button and the summary line left room for one treatment row
+   (16 Dec 2026). Booking stays one tap away in the bottom bar. */
+@media (max-width: 759.98px) {
+    .at-service-menu { padding-block: 36px 40px; }
+    .at-service-menu__layout { gap: 18px; }
+    .at-service-menu__intro { gap: 8px; }
+    .at-service-menu__intro p { font-size: .9rem; line-height: 1.45; }
+    .at-service-menu__intro .at-link { margin-top: 0; }
+    .at-service-menu__intro .at-btn { display: none; }
+    .at-service-menu__group summary { padding-block: 14px; }
+    .at-service-menu__group[open] .at-service-menu__example { display: none; }
+    .at-service-menu__category { font-size: 1.4rem; }
+    .at-service-menu__rows { padding: 0 0 10px; }
+    .at-service-menu__rows .at-row { padding-block: 9px; column-gap: 14px; }
+    .at-service-menu__rows .at-row__name { font-size: 1.1rem; }
+    .at-service-menu__rows .at-row__meta { margin-top: 2px; font-size: .8rem; line-height: 1.35; }
+    .at-service-menu__rows .at-row__price { font-size: 1rem; }
+}
