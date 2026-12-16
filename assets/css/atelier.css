@@ -233,7 +233,12 @@ body.at-nav-open #ai-chat-fab,body.at-nav-open .at-bar{visibility:hidden}
   body.at-has-bar:not(.at-bar-on) #ai-chat-fab{bottom:calc(16px + var(--at-safe-b))!important}
   body.at-has-bar .scroll-to-top{display:none!important}
   body.at-has-bar.at-top #ai-chat-fab{opacity:0;visibility:hidden;pointer-events:none}
+  /* The floating chat button sat on prices (the first 35 € row, 16 Dec 2026) and
+     clients hardly use it: below 1120px it lives in the menu (atelier.js). */
+  body #ai-chat-fab{display:none!important}
 }
+.at-drawer__chat{appearance:none;background:none;border:0;padding:10px 0;font:inherit;color:var(--at-cream);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+@media (min-width:1120px){.at-drawer__chat{display:none}}
 #ai-chat-fab{background:var(--at-ink)!important;box-shadow:0 0 0 1px rgba(199,168,126,.55),0 8px 24px -8px rgba(16,17,17,.5)!important}
 #ai-chat-fab svg{fill:var(--at-champagne)!important}
 
@@ -390,21 +395,3 @@ body.at-nav-open #ai-chat-fab,body.at-nav-open .at-bar{visibility:hidden}
 /* widgets that live outside the system: keep them on-palette */
 .contact-widget__toggle{background:var(--at-ink)!important}
 
-/* ---------- cookie banner: same component, on-palette and compact ---------- */
-.cookie-banner{background:var(--at-ink)!important;border-top:1px solid var(--at-ink-line)!important;box-shadow:0 -12px 32px -16px rgba(16,17,17,.5)!important;padding:14px max(18px,var(--at-safe-l)) calc(14px + var(--at-safe-b)) max(18px,var(--at-safe-r))!important;gap:10px 20px!important;font-family:var(--at-ui)!important}
-.cookie-banner__icon{display:none!important}
-.cookie-banner__text p{font:450 .875rem/1.45 var(--at-ui)!important;color:var(--at-cream)!important;margin:0!important}
-.cookie-banner__text a{color:var(--at-champagne)!important;text-decoration:underline!important;text-underline-offset:3px}
-.cookie-banner__actions{display:flex!important;flex-wrap:wrap!important;gap:8px!important}
-.cookie-btn{min-height:44px!important;padding:10px 18px!important;border-radius:999px!important;font:650 .875rem/1 var(--at-ui)!important;letter-spacing:0!important;text-transform:none!important;cursor:pointer!important;transition:background-color .2s,color .2s,border-color .2s!important}
-.cookie-btn--accept,.cookie-btn--decline{background:var(--at-cream)!important;color:var(--at-ink)!important;border:1px solid var(--at-cream)!important}
-.cookie-btn--accept:hover,.cookie-btn--decline:hover{background:var(--at-champagne)!important;border-color:var(--at-champagne)!important}
-.cookie-btn--customize{background:transparent!important;color:var(--at-cream)!important;border:1px solid rgba(242,237,230,.4)!important}
-.cookie-btn--customize:hover{border-color:var(--at-cream)!important}
-@media (max-width:600px){.cookie-banner__actions{width:100%}.cookie-btn{flex:1 1 auto!important}}
-.cookie-modal__panel{background:var(--at-paper)!important;color:var(--at-text)!important;border-radius:var(--at-radius)!important;font-family:var(--at-ui)!important}
-.cookie-modal__title{font:400 1.75rem/1.2 var(--at-display)!important;color:var(--at-ink)!important}
-.cookie-category__title{color:var(--at-ink)!important;font-weight:650!important}
-.cookie-category__desc{color:var(--at-muted)!important}
-.cookie-modal .cookie-btn--accept{background:var(--at-ink)!important;color:var(--at-cream)!important;border-color:var(--at-ink)!important}
-.cookie-toggle input:checked + .cookie-toggle__slider{background:var(--at-bronze)!important}

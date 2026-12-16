@@ -28,7 +28,6 @@ OUT_DIR = 'assets/css'
 HOME = [
     'assets/css/atelier.css',
     'assets/css/ai-chat.css',
-    'assets/css/cookie-consent.css',
 ]
 
 URL_RE = re.compile(r'url\(\s*(["\']?)([^"\')]+)\1\s*\)')

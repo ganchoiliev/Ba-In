@@ -312,6 +312,13 @@
     .at-front__picks img { width: 32px; height: 30px; }
     .at-front__picks label { min-height: 44px; gap: 3px; }
     .at-front__story { padding-top: 19px; }
+    /* One line on a phone: the second line pushed the booking buttons down. */
+    .at-front h1 { font-size: clamp(2.05rem, 9.3vw, 2.75rem); margin-block: 12px 10px; }
+    /* Phones show one photo, the smiling portrait; the switch stays on wider screens. */
+    .at-front__picks { display: none; }
+    /* One line on a phone: the second line pushed the booking button under the
+       cookie banner on 360-390px screens (16 Dec 2026). */
+    .at-front h1 { font-size: clamp(2.05rem, 9.3vw, 2.75rem); margin-block: 12px 10px; }
     .at-front__close { margin-top: 15px; gap: 3px; }
 }
 @media (max-width: 359px) {
@@ -367,4 +374,12 @@
 
 .at-home-visit__outside {
     aspect-ratio: .82;
+}
+
+/* The call button: the words on a phone, the number where a tap cannot dial. */
+.at-front__call svg { width: 18px; height: 18px; flex: none; }
+.at-front__call-num { display: none; }
+@media (hover: hover) and (pointer: fine) {
+    .at-front__call-word { display: none; }
+    .at-front__call-num { display: inline; font-variant-numeric: lining-nums; }
 }

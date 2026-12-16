@@ -113,7 +113,7 @@ def build_page(filename, name):
         render(read(f'{partial}-main.html')).rstrip(),
         region('footer', FOOTER),
     ]
-    for script in scripts + ['ai-chat-v2', 'i18n', 'cookie-consent']:
+    for script in scripts + ['ai-chat-v2', 'i18n']:
         dictionary = ' data-translations="assets/js/translations.js"' if script == 'i18n' else ''
         body.append(f'    <script defer src="assets/js/{script}.js"{dictionary}></script>')
     body.extend(['</body>', '</html>', ''])
@@ -138,22 +138,8 @@ LEGACY_SKIP = {p + '.html' for p in PAGES}
 LEGACY_HEAD = HEAD_BLOCK + """
     <link rel="stylesheet" href="assets/css/atelier-article.css" />
     <script>document.documentElement.classList.add('at-js')</script>"""
-CONSENT_STUB = """    <!-- Google Consent Mode v2 (default deny) -->
-    <script>
-        window.dataLayer = window.dataLayer || [];
-        function gtag(){dataLayer.push(arguments);}
-        gtag('consent','default',{
-            analytics_storage:'denied',
-            ad_storage:'denied',
-            ad_user_data:'denied',
-            ad_personalization:'denied',
-            wait_for_update:500
-        });
-        gtag('set','ads_data_redaction',true);
-        gtag('set','url_passthrough',true);
-    </script>
-"""
-LEGACY_SCRIPTS = ['atelier', 'atelier-legacy', 'ai-chat-v2', 'i18n', 'cookie-consent']
+CONSENT_RE = re.compile(r'[ \t]*<!-- Google Consent Mode v2 \(default deny\) -->\s*<script>.*?</script>\n?', re.S)
+LEGACY_SCRIPTS = ['atelier', 'atelier-legacy', 'ai-chat-v2', 'i18n']
 
 OLD_HEAD_ASSETS = re.compile(
     r'[ \t]*(?:<noscript>\s*<link[^>]*rel="stylesheet"[^>]*>\s*</noscript>'
@@ -223,10 +209,11 @@ def build_legacy(page):
     if in_blog:
         link = 'href="blog.html" data-i18n="shared.nav.'
         header = header.replace(link, 'aria-current="%s" ' % ('page' if page.name == 'blog.html' else 'true') + link)
-    if 'function gtag' not in html:
-        # cookie-consent.js calls gtag(); a page without the consent-mode stub
-        # (the old 404 loaded no scripts at all) would throw on load
-        html = html.replace('<!-- at:head -->', CONSENT_STUB + '<!-- at:head -->', 1)
+    # Google Analytics and its consent banner were removed on 16 Dec 2026: the
+    # site counts bookings, calls and messages itself, without cookies
+    # (api/notino.php, api/tap.php). Strip the old consent-mode stub if a page
+    # still carries one.
+    html = CONSENT_RE.sub('', html)
     html = set_region(html, 'head', LEGACY_HEAD)
     html = set_region(html, 'header', header)
     html = set_region(html, 'footer', FOOTER)

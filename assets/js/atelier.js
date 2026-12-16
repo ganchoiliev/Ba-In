@@ -286,6 +286,39 @@
         });
     } catch (e) { /* the links work without any of this */ }
 
+    /* ---- chat assistant in the menu (phones and tablets) ----
+       The floating chat button is hidden below 1120px (atelier.css); this puts
+       one entry for it in the drawer instead, once the chat script has made it. */
+    window.addEventListener('load', function () {
+        var fab = doc.getElementById('ai-chat-fab');
+        var meta = doc.querySelector('.at-drawer__meta');
+        if (!fab || !meta || meta.querySelector('.at-drawer__chat')) return;
+        var en = false;
+        try { en = String(localStorage.getItem('ba_lang') || doc.documentElement.lang || 'bg').slice(0, 2) === 'en'; } catch (e) {}
+        var btn = doc.createElement('button');
+        btn.type = 'button';
+        btn.className = 'at-drawer__chat';
+        btn.textContent = en ? 'Chat with the assistant' : 'Чат с асистента';
+        btn.addEventListener('click', function () {
+            if (burger && burger.getAttribute('aria-expanded') === 'true') burger.click();
+            fab.click();
+        });
+        meta.appendChild(btn);
+    });
+
+    /* ---- a link can open a chosen result: page.html#brow-result ----
+       The result viewers are radio inputs; a hash naming one selects it and
+       brings its section into view (the homepage's brow photo opened the lash
+       result until 16 Dec 2026). */
+    (function () {
+        var m = /^#([a-z][a-z0-9-]*-result)$/.exec(location.hash);
+        var r = m && doc.getElementById(m[1]);
+        if (!r || r.type !== 'radio') return;
+        r.checked = true;
+        var sec = r.closest('section');
+        if (sec) requestAnimationFrame(function () { sec.scrollIntoView({ block: 'start' }); });
+    })();
+
     /* ---- footer year ---- */
     doc.querySelectorAll('.at-year').forEach(function (el) { el.textContent = new Date().getFullYear(); });
 })();
