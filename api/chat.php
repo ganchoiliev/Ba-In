@@ -303,11 +303,18 @@ $system_prompt = [
 $messages = array_merge([$system_prompt], $data['messages']);
 
 // Setup the OpenAI API request payload
+// gpt-4o-mini leaves the OpenAI API on 14 January 2027; gpt-6-luna is the
+// replacement OpenAI names for it. Luna reasons by default, and with
+// reasoning on it refuses `temperature` and counts its thinking against the
+// output cap. `reasoning_effort: none` keeps it a plain chat model, which is
+// what this assistant was tuned on. It also takes `max_completion_tokens`
+// where the old model took `max_tokens`.
 $payload = [
-   'model' => 'gpt-4o-mini', // Upgraded from deprecated gpt-3.5-turbo
+   'model' => 'gpt-6-luna',
    'messages' => $messages,
+   'reasoning_effort' => 'none',
    'temperature' => 0.7,
-   'max_tokens' => 500
+   'max_completion_tokens' => 500
 ];
 
 // Setup cURL

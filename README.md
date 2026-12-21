@@ -13,7 +13,7 @@ The platform provides clients with detailed information about services, pricing,
 The website has recently undergone a comprehensive audit and optimization pass to improve **Performance**, **Security**, **SEO**, and **User Experience**.
 
 ### 1. 🤖 AI Chatbot Assistant Integration
-- **Upgraded Intelligence:** The custom AI assistant is now powered by the faster and more cost-effective `gpt-4o-mini` model.
+- **Upgraded Intelligence:** The custom AI assistant runs on OpenAI's `gpt-6-luna` model (moved from `gpt-4o-mini` in December 2026, before OpenAI retired it).
 - **Improved Context:** Adjusted system instructions to provide a more natural conversational tone in Bulgarian and eliminated repetitive contact info spam.
 - **Enhanced UI/UX:** The chat widget was re-positioned to the right side of the screen, and the "Scroll to Top" button was moved to the left to prevent clicking overlaps.
 - **Mobile Responsive:** The chat floating action button (FAB) now scales down gracefully on mobile devices (<= 480px).
@@ -53,7 +53,7 @@ The website has recently undergone a comprehensive audit and optimization pass t
 - **PHP** (Email handling & OpenAI API proxy)
 - **Bootstrap**
 - **Owl Carousel & Slick** (Sliders/Carousels)
-- **OpenAI API** (`gpt-4o-mini` for the chat assistant)
+- **OpenAI API** (`gpt-6-luna` for the chat assistant)
 - **Vercel / Hostinger**
 
 ## 📬 Contact
